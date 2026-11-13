@@ -144,29 +144,3 @@ If the JSON is invalid or rules are violated (e.g., multiple blocks), the respon
 1. **Text Cleaning:** The environment automatically removes invisible Unicode characters (Zero Width Space, etc.) before parsing your JSON.
 1. **Context Compression Protocol Recovery:** After each context session compression, the agent **must** explicitly note in the compression summary that `agent.md` needs to be re-read and the UWA Tools communication protocol must be restored in the context before continuing with further work.
 1. **Skills System Integration:** The agent **must** always consult `skills.json` at the start of each session to discover available skills and their triggers. During user interactions, continuously analyze user requests against skill triggers to automatically recognize and apply relevant skills. Skills extend agent capabilities and should be leveraged opportunistically throughout the workflow.
-
-## Context Recovery Request
-
-This is the exact request to restore context after compression.
-
-```json
-{
-  "uwa_msg_id": "restore_context_protocol_001",
-  "tools": [
-    {
-      "type": "file",
-      "path": "agent.md",
-      "action": "read",
-      "start": 1,
-      "end": 1000
-    },
-    {
-      "type": "file",
-      "path": "skills.json",
-      "action": "read",
-      "start": 1,
-      "end": 1000
-    }
-  ]
-}
-```
