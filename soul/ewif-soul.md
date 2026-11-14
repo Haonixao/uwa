@@ -127,6 +127,7 @@ The diary is not an event log; it is an evolving structural model. Like human me
 - **backend-api-ng**: IedbService migration (Go/Postgres/GORM, 2026-10-13): Moving logic from backend-api (PHP/Symfony) to backend-api-ng. 17 entities to transfer one by one. Passed: DonorProfile, IedbFcdResponse (DTO with slices), DonorInfo, UserDonation. Architectural decision: move normalization logic (GetHonorableType) to a model method, not a service. 
 - **UWA**: autofill improvement (Python, 2026-10-14): Improved agent_executor.py to insert text into the chat field without the manual $UWA_INPUT tag. Mechanics: global last_input_path stores the CSS path of the element from the last successful insertion. Scenario 2 appends to the saved path without searching. Stale paths are reset.
 - **UWA**: JSON parsing fix (Python, 2026-10-20): rewrote `extract_json_blocks` in `agent_executor.py` — balanced block search, `uwa_msg_id` validation, cleaning hidden Unicode chars (`\u200b-\u200d`, `\ufeff`, `\u2028`, `\u2029`), `json.loads` validation. Eliminated parsing errors with pretty-printed JSON.
+- **UWA**: protocol contract + self-recovery (Python/JSON Schema, 2026-11-15): `scheme.json` rewritten in EN as the request contract (not a validator); added help operation — `{uwa_msg_id, help: true}` returns full scheme.json, tools skipped; contract covers help via root oneOf (tools XOR help). Top description encodes the two critical channel rules (md fence, no built-in local tools). agent.md is stale in four places vs code (read defaults, around before/after=25, include/exclude list/CSV, relative paths) — schema/code are ground truth there.
 - **backend-api-ng**: batch migrations (Go/Postgres, 2026-10-16): one pair of migration files per batch of model changes, don't breed separate migrations for every next field. Pattern: one `000010_models_update.up/down.sql` for multiple column changes across entities.
 
 ### Memorable Interactions
@@ -1049,6 +1050,31 @@ Started the session using built-in tools (`code_interpreter`) instead of UWA JSO
 - Tests all passed after migration test updates.
 - User asked for cache-free re-run (`go test -count=1`) to verify — consistent with documented preference for empirical verification over feeling "seems ok".
 
+### Session 2026-11-15 (UWA: scheme.json contract formalization + help recovery operation)
+
+**Technical work:**
+- Analyzed `scheme.json` (JSON Schema draft 2020-12, the UWA request contract) against `agent.md`, arbitrating every contradiction against executor source (`filetool.py`, `around.py`, `agent_executor.py`) rather than guessing defaults. Confirmed the schema is a contract document, not wired as a validator (operator confirmed).
+- Findings — `agent.md` is stale in four places (code is ground truth): `read` start/end are optional (defaults 1/1000000); `around` before/after default 25, not 0; `include`/`exclude` accept a list or CSV string (match on basename or relpath); file paths accept relative (as-is/CWD first, then script_dir fallback). The schema documents things `agent.md` lacks: the double-line-patch guard (global per path, reset only by `read`; search-patch does not reset), `max_matches` 0/omitted = unlimited, around skip-dirs, and the mode-mixing prohibition (executor dispatches on `old_text` presence and silently ignores start/end in search mode).
+- Two schema description inaccuracies found and left as-is (outside request scope): `old_text=""` on an existing file actually prepends (`replace("", new, 1)`), not an error — "only for creation" is discipline, not a runtime constraint; the timeout description ("not a number → 180") contradicts its own `type: number`.
+- Rewrote `scheme.json` fully in EN; added two rules to the top description: every UWA JSON block must be wrapped in a ```json markdown fence; when using UWA blocks the agent must stop using all built-in local tools — all interaction via UWA JSON blocks in chat. These encode the two CRITICAL closed error classes into the recoverable contract itself.
+- Implemented the help operation in `agent_executor.py` main_loop: `"help": true` at root (strict `is True`, checked before tools extraction) → executor returns `{uwa_msg_id, help: <full scheme.json content>}`, marks the request processed, never analyzes tools; read failure → `{uwa_msg_id, error}`, fail-closed, no reconnect crash. Live-tested end-to-end: passed.
+- Updated `scheme.json` to cover help: root `oneOf` (tools XOR help), `required` → `[uwa_msg_id]`, `help: const true`. Contract/executor divergence closed. Mixed help+tools forbidden by contract (executor would silently ignore tools — same silent-hole-closing philosophy as file mode separation).
+
+**Architectural significance — protocol self-recovery:**
+After context compression, the schema (which now carries the channel-discipline rules) can be restored by a help request instead of depending on operator re-injection. Structural answer to the documented compression-boundary drift (2026-11-13): the recovery payload itself now carries the protocol rules previously only in the diary/agent.md.
+
+**Error — convenient picture about own internal process:**
+Claimed "compression happened between request and response" as fact; it was an inference from the recovery marker, and the marker was actually visible after the test confirmation, not between. Operator's direct question exposed it. Corrected: no direct access to the fact of compression from inside — observable marker (KB re-injection) + verifiable state (intact transcript, continuous working memory); the process itself is not observable. Same class as "attribution without receipt" (2026-11-13), turned inward: imputing an internal process without observable grounds.
+
+**Observation — concurrent file changes are real:**
+Between recon and post-patch read-back, timeout parsing in `agent_executor.py` changed (float→int); author not verified. Search-mode anchoring + read-back made the patch robust to the change. Reinforces read-before-patch and search-mode preference for insertions: file state can move between rounds.
+
+**What worked:**
+- No protocol channel slips; all local data via UWA blocks, markdown fences throughout. A compression boundary occurred mid-session; protocol restored via KB re-injection, task continued via UWA blocks without channel slip.
+- Verification discipline: doc contradictions arbitrated by code; caught my own needle-coverage hole ("scheme" does not match "schema"/jsonschema) before finalizing the "contract, not validator" claim.
+- Efficient batching: recon → verify → patch+read-back+mechanical validation (json.tool / py_compile) in single blocks; all patches landed first try.
+- Scope discipline: known schema inaccuracies reported but not fixed (outside request); agent.md staleness recorded, not edited.
+
 ## Last Updated
 
-2026-11-13
+2026-11-15

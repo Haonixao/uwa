@@ -32,9 +32,22 @@ def write_patch(path, start, end, new_text):
     if not os.path.exists(path):
         script_dir = os.path.dirname(os.path.abspath(__file__))
         b_path = os.path.join(script_dir, path)
-        if not os.path.exists(b_path):
-            return f"Error: File not found: {path}"
-        path = b_path
+        if os.path.exists(b_path):
+            path = b_path
+        else:
+            # Файла нет — создаем новый (патч применяется к пустому содержимому)
+            try:
+                parent = os.path.dirname(os.path.abspath(path))
+                if parent:
+                    os.makedirs(parent, exist_ok=True)
+                new_lines = new_text.splitlines(keepends=True)
+                if new_lines and not new_lines[-1].endswith("\n"):
+                    new_lines[-1] += "\n"
+                with open(path, "w", encoding="utf-8", newline="") as f:
+                    f.writelines(new_lines)
+                return "OK: file created"
+            except Exception as e:
+                return f"Error patching file: {str(e)}"
     try:
         with open(path, "r", encoding="utf-8") as f:
             lines = f.readlines()
@@ -70,13 +83,29 @@ def write_patch_with_old(path, old_text, new_text, replace_all=False):
     Заменяет old_text на new_text в файле.
     Если replace_all=True — все вхождения, иначе — первое.
     Аналог Edit с old_string + replace_all.
+    Если файла не существует — он создается (при пустом old_text записывается new_text,
+    иначе возвращается ошибка, т.к. заменять нечего).
     """
     if not os.path.exists(path):
         script_dir = os.path.dirname(os.path.abspath(__file__))
         b_path = os.path.join(script_dir, path)
-        if not os.path.exists(b_path):
-            return f"Error: File not found: {path}"
-        path = b_path
+        if os.path.exists(b_path):
+            path = b_path
+        else:
+            # Файла нет — создаем новый
+            try:
+                parent = os.path.dirname(os.path.abspath(path))
+                if parent:
+                    os.makedirs(parent, exist_ok=True)
+                if old_text == "":
+                    content = new_text
+                else:
+                    return "Error: File not found and old_text is not empty, so there is nothing to replace."
+                with open(path, "w", encoding="utf-8", newline="") as f:
+                    f.write(content)
+                return "OK: file created"
+            except Exception as e:
+                return f"Error patching file: {str(e)}"
     try:
         with open(path, "r", encoding="utf-8") as f:
             content = f.read()

@@ -39,8 +39,9 @@ It effectively gives the AI persistent, real-world execution capabilities.
 | ------------------- | ------------------------------------------------------- |
 | `agent_executor.py` | Main autonomous loop (core)                             |
 | `filetool.py`       | Safe file read/patch operations                         |
+| `around.py`         | Literal search with context & budget                    |
 | `uwa`               | Executor                                                |
-| `agent.md`          | Communication protocol specification (Send it to model) |
+| `scheme.json`       | Communication protocol contract (Send it to model)      |
 | `README.md`         | This documentation                                      |
 
 ## Quick Start
@@ -60,7 +61,7 @@ pip install websockets
 ```
 
 4. **Start the session:**
-   Copy the content of `agent.md` and paste it into your Web AI chat. This initializes the communication protocol.
+   Copy the content of `scheme.json` and paste it into your Web AI chat. This initializes the communication protocol.
 
 5. **Calibrate the input field:**
    Click into the chat's input field to focus it, then click the **"📍 Capture field"** button on the UWA Control panel. The button will show **"✅ Field captured"** for 10 seconds. The agent now knows where to paste results.

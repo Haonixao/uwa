@@ -294,7 +294,7 @@ async def show_result_modal(websocket, text):
         await websocket.recv()
 
 
-def execute_command(cmd):
+def execute_command(cmd, timeout=180):
     """Выполняет команду в терминале кроссплатформенно"""
     print(f"  > Executing Terminal: {cmd}")
     try:
@@ -307,7 +307,7 @@ def execute_command(cmd):
             text=True,
             encoding="utf-8",
             errors="replace",
-            timeout=180,
+            timeout=timeout,
         )
         output = result.stdout if result.stdout else ""
         if result.stderr:
@@ -813,6 +813,29 @@ async def main_loop():
 
                         print(f"\n[!] New JSON request detected (ID: {current_msgid})")
 
+                        if request_data.get("help") is True:
+                            script_dir = os.path.dirname(os.path.abspath(__file__))
+                            scheme_path = os.path.join(script_dir, "scheme.json")
+                            try:
+                                with open(scheme_path, "r", encoding="utf-8") as f:
+                                    scheme_content = f.read()
+                                help_response = {
+                                    "uwa_msg_id": current_msgid,
+                                    "help": scheme_content,
+                                }
+                            except Exception as e:
+                                help_response = {
+                                    "uwa_msg_id": current_msgid,
+                                    "error": f"Error reading scheme.json: {e}",
+                                }
+                            print("  > Help requested: returning scheme.json")
+                            result_text = json.dumps(
+                                help_response, ensure_ascii=False, indent=2
+                            )
+                            await set_page_input(websocket, result_text)
+                            last_processed_msgid = current_msgid
+                            continue
+
                         tools = request_data.get("tools", [])
                         if not tools:
                             print(
@@ -831,7 +854,12 @@ async def main_loop():
                             if tool_type == "terminal":
                                 command = tool.get("command")
                                 if command:
-                                    res = execute_command(command)
+                                    timeout = tool.get("timeout", 180)
+                                    try:
+                                        timeout = int(timeout)
+                                    except (TypeError, ValueError):
+                                        timeout = 180
+                                    res = execute_command(command, timeout)
                                     result_item["result"] = res
                                     for field in ["command"]:
                                         if (
