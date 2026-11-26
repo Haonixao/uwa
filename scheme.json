@@ -189,8 +189,8 @@
         "max_matches": {
           "type": "integer",
           "minimum": 0,
-          "default": 0,
-          "description": "Limit on shown matches (0 or omitted means no limit). The budget is spent per match, not per line."
+          "default": 5,
+          "description": "Limit on shown matches (0 means no limit). The budget is spent per match, not per line."
         },
         "include": {
           "type": ["string", "array"],

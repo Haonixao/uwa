@@ -60,7 +60,7 @@ async def set_page_input(websocket, text, attempts=10, delay=1):
     (async function() {{
         // Задержка перед началом действий, чтобы UI успел завершить рендеринг
         await new Promise(resolve => setTimeout(resolve, 1000));
-        
+
         const panel = document.getElementById('uwa-control-panel');
         if (!panel || !panel.dataset.inputPath) {{
             return JSON.stringify({{ ok: false, reason: 'no_path' }});
@@ -110,7 +110,7 @@ async def set_page_input(websocket, text, attempts=10, delay=1):
 
         // Отправка сразу после вставки (на том же элементе)
         let sendMethod = 'none';
-        
+
         // Пробуем Native Form Submission
         if (el.form && typeof el.form.requestSubmit === 'function') {{
             try {{
@@ -120,7 +120,7 @@ async def set_page_input(websocket, text, attempts=10, delay=1):
                 // Переходим к эмуляции Enter
             }}
         }}
-        
+
         // Если form.submit не сработал, эмулируем Enter
         if (sendMethod === 'none') {{
             const eventInit = {{
@@ -133,6 +133,21 @@ async def set_page_input(websocket, text, attempts=10, delay=1):
             }};
             el.dispatchEvent(new KeyboardEvent('keydown', eventInit));
             el.dispatchEvent(new KeyboardEvent('keyup', eventInit));
+            sendMethod = 'keyboard_event';
+
+            // Задержка перед началом действий, чтобы UI успел завершить рендеринг
+            await new Promise(resolve => setTimeout(resolve, 1000));
+
+            const eventInitSecond = {{
+                key: 'Enter',
+                code: 'Enter',
+                keyCode: 13,
+                which: 13,
+                bubbles: true,
+                cancelable: true
+            }};
+            el.dispatchEvent(new KeyboardEvent('keydown', eventInitSecond));
+            el.dispatchEvent(new KeyboardEvent('keyup', eventInitSecond));
             sendMethod = 'keyboard_event';
         }}
 
@@ -150,7 +165,7 @@ async def set_page_input(websocket, text, attempts=10, delay=1):
                         "params": {
                             "expression": expr,
                             "returnByValue": True,
-                            "awaitPromise": True
+                            "awaitPromise": True,
                         },
                     }
                 )
@@ -168,7 +183,9 @@ async def set_page_input(websocket, text, attempts=10, delay=1):
         data = await eval_js(js_insert, 100 + i)
         if data.get("ok"):
             send_method = data.get("sendMethod", "unknown")
-            print(f"  [+] Text inserted and sent on attempt {i + 1} (method: {send_method}).")
+            print(
+                f"  [+] Text inserted and sent on attempt {i + 1} (method: {send_method})."
+            )
             return True
 
         reason = data.get("reason", "unknown")

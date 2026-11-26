@@ -2,8 +2,10 @@
 
 **Local Autonomous Agent for Web AI Chats**
 
-A local automation tool that turns your Web AI chat into agent with direct access to your computer's terminal and file system.
-It connects to Chrome via the Chrome DevTools Protocol, monitors the chat, parses model tool calls, executes them on your system, and automatically pastes the results back into the chat input field.
+A local automation tool that gives AI models direct access to your computer's terminal and file system.
+It supports two modes:
+- **Browser Mode (`agent_executor.py`)** — connects to Chrome via the Chrome DevTools Protocol, monitors the Web AI chat, parses model tool calls, executes them on your system, and automatically pastes the results back into the chat input field.
+- **OpenAPI Server Mode (`agent_executor_api.py`)** — exposes an OpenAPI-compatible HTTP server (`POST /execute`) for direct external tool integration (for example, in **Open WebUI**) without browser automation.
 
 It effectively gives the AI persistent, real-world execution capabilities.
 
@@ -17,6 +19,7 @@ It effectively gives the AI persistent, real-world execution capabilities.
 - **Seamless Runtime Control** — An automatically injected, draggable floating UI panel to Pause, Resume, or Stop the agent's execution loop. Pausing allows you to inspect progress and intervene without breaking the session or requiring a full restart.
 - **Field Capture** — One-click calibration of the chat input field via the UI panel button.
 - **Result Modal** — If auto-injection fails, a draggable modal window appears with the result for manual copying.
+- **OpenAPI External Tool Server** — FastAPI server (`agent_executor_api.py`) for direct integration with OpenAPI-compatible clients such as Open WebUI, supporting sequential tool batches and `{"help": true}` schema discovery.
 
 ## Web AI chats tested
 
@@ -35,14 +38,17 @@ It effectively gives the AI persistent, real-world execution capabilities.
 
 ## Files
 
-| File                | Purpose                                                 |
-| ------------------- | ------------------------------------------------------- |
-| `agent_executor.py` | Main autonomous loop (core)                             |
-| `filetool.py`       | Safe file read/patch operations                         |
-| `around.py`         | Literal search with context & budget                    |
-| `uwa`               | Executor                                                |
-| `scheme.json`       | Communication protocol contract (Send it to model)      |
-| `README.md`         | This documentation                                      |
+| File                    | Purpose                                                 |
+| ----------------------- | ------------------------------------------------------- |
+| `agent_executor.py`     | Main autonomous browser loop (CDP mode)                 |
+| `agent_executor_api.py` | OpenAPI-compatible FastAPI tool server (`POST /execute`) |
+| `filetool.py`           | Safe file read/patch operations                         |
+| `around.py`             | Literal search with context & budget                    |
+| `uwa`                   | Launcher for browser mode (`agent_executor.py`)         |
+| `uwa_api`               | Launcher for OpenAPI server mode (`agent_executor_api.py`) |
+| `requirements.txt`      | Python dependencies                                     |
+| `scheme.json`           | Communication protocol contract (Send it to model)      |
+| `README.md`             | This documentation                                      |
 
 ## Quick Start
 
@@ -51,7 +57,9 @@ It effectively gives the AI persistent, real-world execution capabilities.
 2. **Install dependencies:**
 
 ```bash
-pip install websockets
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
 3. **Run the agent:**
@@ -85,10 +93,39 @@ However, you retain absolute control over the process:
 
 This design ensures that automation serves your workflow, while keeping you in the driver's seat to prevent unwanted autonomous behavior.
 
+## OpenAPI Server Mode (e.g., Open WebUI)
+
+`agent_executor_api.py` runs UWA as an OpenAPI-compatible external tool server (`FastAPI` + `uvicorn` with CORS enabled), suitable for direct integration with **Open WebUI** or other OpenAPI tool clients.
+
+1. **Install dependencies** (if not already installed):
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+2. **Start the API server:**
+
+```bash
+./uwa_api
+```
+
+(Runs `python agent_executor_api.py`, listening on `0.0.0.0:8001` by default. OpenAPI schema: `http://localhost:8001/openapi.json`, Swagger UI: `http://localhost:8001/docs`.)
+
+3. **Connect in Open WebUI:**
+   Add `http://<host>:8001` (e.g. `http://localhost:8001`) as an External Tool (OpenAPI) server in Open WebUI.
+
+4. **Protocol behavior in API mode:**
+   - Single endpoint `POST /execute` executes `tools` sequentially (`terminal`, `file`, `around`) and returns results in the UWA JSON format.
+   - Sending `{"help": true}` returns `scheme.json` for dynamic tool-object construction.
+   - `uwa_msg_id` is optional; uniqueness, sequence checks, and multi-block detection are disabled. When `uwa_msg_id` is omitted, the key is omitted from logs and responses.
+
 ## Safety Notes
 
 - The agent only executes commands you explicitly request through tool calls
 - Use with trusted AI models only
+- In OpenAPI server mode (`agent_executor_api.py`), the server listens on `0.0.0.0:8001` without authentication by default — restrict network/firewall access if running outside a trusted local environment
 
 ---
 

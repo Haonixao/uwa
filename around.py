@@ -5,7 +5,7 @@
   needle      — искомая строка (литерал, не regex)
   before      — строк контекста до вхождения (по умолчанию 25)
   after       — строк контекста после вхождения (по умолчанию 25)
-  max_matches — максимум показанных вхождений суммарно (0 или нет = без лимита)
+  max_matches — максимум показанных вхождений суммарно (0 = без лимита)
   include     — glob-маска имени файла, например *.go (нет = все файлы)
   exclude     — glob-маска исключения, например *_test.go
 
@@ -115,7 +115,7 @@ def run(params):
 
     before = int(params.get("before", 25))
     after = int(params.get("after", 25))
-    max_matches = int(params.get("max_matches") or 0)
+    max_matches = int(params.get("max_matches") or 5)
     limit_left = max_matches if max_matches > 0 else None
 
     files = collect_files(path, params.get("include"), params.get("exclude"))
