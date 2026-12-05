@@ -1,2 +1,2 @@
 echo "Running UWA..."
-python agent_executor_api.py
+python agent_executor_api.py "$@"

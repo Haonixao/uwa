@@ -1,4 +1,5 @@
 fastapi
+mcp
 uvicorn[standard]
 pydantic
 python-multipart

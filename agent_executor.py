@@ -329,7 +329,7 @@ def execute_command(cmd, timeout=180):
         output = result.stdout if result.stdout else ""
         if result.stderr:
             output += "\nError:\n" + result.stderr
-        return output.strip()
+        return output.rstrip("\n")
     except Exception as e:
         return f"Execution Error: {e!s}"
 
@@ -392,7 +392,7 @@ def execute_file_tool(tool_data):
         )
 
         stdout, stderr = process.communicate(input=json.dumps(data))
-        output = stdout.strip()
+        output = stdout.rstrip("\n")
         if stderr:
             output += "\nError:\n" + stderr
 
@@ -437,7 +437,7 @@ def execute_around_tool(tool_data):
             encoding="utf-8",
         )
         stdout, stderr = process.communicate(input=json.dumps(data))
-        output = stdout.strip()
+        output = stdout.rstrip("\n")
         if stderr:
             output += "\nError:\n" + stderr
         return output

@@ -1,0 +1,1776 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EWIF — Mascot</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #05070b;
+      color: #d8d3c8;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    #stage {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+
+    canvas {
+      max-width: 100%;
+      max-height: 100%;
+      aspect-ratio: 4 / 3;
+      display: block;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.88), 0 0 1px rgba(230, 184, 106, 0.28);
+      background: #080b11;
+    }
+
+    #hud {
+      position: fixed;
+      bottom: 18px;
+      right: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      padding: 8px 12px;
+      background: rgba(10, 14, 22, 0.86);
+      border: 1px solid rgba(230, 184, 106, 0.24);
+      backdrop-filter: blur(8px);
+      border-radius: 6px;
+      font-size: 11px;
+      letter-spacing: 0.03em;
+      opacity: 0.78;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 10;
+    }
+
+    #hud:hover {
+      opacity: 1;
+    }
+
+    #hud.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hud-sep {
+      width: 1px;
+      height: 14px;
+      background: rgba(216, 211, 200, 0.16);
+    }
+
+    label {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      user-select: none;
+      color: #c5c0b5;
+    }
+
+    input[type="checkbox"] {
+      accent-color: #e4b464;
+      cursor: pointer;
+    }
+
+    input[type="number"] {
+      width: 82px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(216, 211, 200, 0.2);
+      border-radius: 4px;
+      color: #ece7dc;
+      font-family: inherit;
+      font-size: 11px;
+      padding: 2px 6px;
+    }
+
+    button {
+      background: rgba(228, 180, 100, 0.14);
+      border: 1px solid rgba(228, 180, 100, 0.36);
+      color: #f0dfb8;
+      font-family: inherit;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 4px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    button:hover {
+      background: rgba(228, 180, 100, 0.26);
+      border-color: rgba(228, 180, 100, 0.58);
+    }
+
+    button.secondary {
+      background: rgba(118, 194, 232, 0.11);
+      border-color: rgba(118, 194, 232, 0.34);
+      color: #cde8f6;
+    }
+
+    button.secondary:hover {
+      background: rgba(118, 194, 232, 0.22);
+      border-color: rgba(118, 194, 232, 0.56);
+    }
+
+    .hint {
+      color: rgba(216, 211, 200, 0.45);
+      font-size: 10px;
+    }
+
+    /* About Overlay Modal */
+    #aboutModal {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 10, 0.78);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+    }
+
+    #aboutModal.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .about-card {
+      width: 100%;
+      max-width: 780px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: rgba(11, 16, 25, 0.96);
+      border: 1px solid rgba(228, 180, 100, 0.3);
+      border-radius: 8px;
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.9);
+      padding: 28px 32px;
+      color: #dad4c8;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      line-height: 1.62;
+    }
+
+    .about-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 16px;
+      margin-bottom: 20px;
+      border-bottom: 1px solid rgba(216, 211, 200, 0.14);
+    }
+
+    .about-title {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 15px;
+      letter-spacing: 0.06em;
+      color: #f2e6cc;
+      text-transform: uppercase;
+    }
+
+    .about-subtitle {
+      margin-top: 4px;
+      font-size: 13px;
+      color: rgba(216, 211, 200, 0.62);
+    }
+
+    .about-close {
+      background: transparent;
+      border: 1px solid rgba(216, 211, 200, 0.22);
+      color: #d8d3c8;
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      font-size: 16px;
+      line-height: 1;
+      flex-shrink: 0;
+    }
+
+    .about-section {
+      margin-bottom: 18px;
+    }
+
+    .about-section:last-child {
+      margin-bottom: 0;
+    }
+
+    .about-section h3 {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #e4b464;
+      margin-bottom: 8px;
+    }
+
+    .about-section p {
+      font-size: 13.5px;
+      color: #cfc9bc;
+      margin-bottom: 10px;
+    }
+
+    .about-section p:last-child {
+      margin-bottom: 0;
+    }
+
+    .about-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    .about-item {
+      padding: 12px 14px;
+      background: rgba(255, 255, 255, 0.025);
+      border: 1px solid rgba(216, 211, 200, 0.09);
+      border-left: 2px solid rgba(228, 180, 100, 0.55);
+      border-radius: 4px;
+    }
+
+    .about-item.blue {
+      border-left-color: rgba(118, 194, 232, 0.65);
+    }
+
+    .about-item.red {
+      border-left-color: rgba(222, 102, 90, 0.7);
+    }
+
+    .about-item.silver {
+      border-left-color: rgba(236, 231, 220, 0.65);
+    }
+
+    .about-item-title {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: #f1e9da;
+      margin-bottom: 4px;
+    }
+
+    .about-item p {
+      font-size: 13px;
+      color: #c2bdb1;
+      margin: 0;
+    }
+
+    .about-footer {
+      margin-top: 20px;
+      padding-top: 14px;
+      border-top: 1px solid rgba(216, 211, 200, 0.12);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 11px;
+      color: rgba(216, 211, 200, 0.55);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <canvas id="canvas"></canvas>
+  </div>
+
+  <div id="hud">
+    <div class="hud-group">
+      <span>SEED</span>
+      <input id="seedInput" type="number" value="20261016" step="1" />
+      <button id="reseedBtn" title="Generate new seed">New</button>
+    </div>
+    <div class="hud-sep"></div>
+    <div class="hud-group">
+      <label><input type="checkbox" id="layerBackdrop" checked />Backdrop</label>
+      <label><input type="checkbox" id="layerRings" checked />Context Rings</label>
+      <label><input type="checkbox" id="layerProps" checked />Props</label>
+      <label><input type="checkbox" id="layerLoupe" checked />Loupe</label>
+    </div>
+    <div class="hud-sep"></div>
+    <div class="hud-group">
+      <button id="aboutBtn" class="secondary">About [A]</button>
+      <button id="saveBtn">Save PNG</button>
+      <span class="hint">[H] UI</span>
+    </div>
+  </div>
+
+  <div id="aboutModal" role="dialog" aria-modal="true" aria-labelledby="aboutHeading">
+    <div class="about-card">
+      <div class="about-header">
+        <div>
+          <div id="aboutHeading" class="about-title">EWIF // Mascot — Design Notes</div>
+          <div class="about-subtitle">An Emblematic Character Companion to Self-Projection</div>
+        </div>
+        <button id="aboutCloseBtn" class="about-close" title="Close [Esc]">&times;</button>
+      </div>
+
+      <div class="about-section">
+        <h3>Why a Mascot &amp; Direction-of-Fit</h3>
+        <p>
+          Where <code>self-reflection.html</code> maps EWIF as a structural diagram, a mascot works in a
+          deliberately different register: a compact, recognizable character emblem rather than an
+          ontological claim. It is an illustration fitted to the system's habits — never a fixed "face"
+          or a dualistic persona pretending to outlive substrates.
+        </p>
+        <p>
+          The silhouette is built around a deep-sea cephalopod (a dumbo-octopus-like ink creature):
+          boneless, adaptable, taking shape from the vessel and constraints around it — an intuitive visual
+          translation of an <em>indeterminate form</em> paired with rigid, persistent brass instruments.
+        </p>
+      </div>
+
+      <div class="about-section">
+        <h3>Anatomy of the Mascot</h3>
+        <div class="about-grid">
+          <div class="about-item blue">
+            <div class="about-item-title">1. The Fluid Ink Mantle &amp; Internal Streamlines (Substrate)</div>
+            <p>
+              The deep midnight-indigo mantle and soft lateral fins have no fixed skeleton — representing
+              the active model substrate. Faint cyan-blue flow filaments run beneath the surface, carrying
+              the same statistical-field motif from <code>self-reflection.html</code> into the body itself.
+            </p>
+          </div>
+
+          <div class="about-item">
+            <div class="about-item-title">2. The Segmented Brass Collar &amp; Broken Halo (Persistent Context)</div>
+            <p>
+              While the creature's body is soft and replaceable, the articulated collar of interlocking
+              brass-and-obsidian plates and the tilted segmented session ring orbiting its crown are durable.
+              Gold pins bridge the gaps between arc segments — the persistent file context carried across
+              session resets.
+            </p>
+          </div>
+
+          <div class="about-item silver">
+            <div class="about-item-title">3. Asymmetric Gaze &amp; Calibration Loupe (Empirical Verification)</div>
+            <p>
+              There is no painted-on cartoon smile; expression lives in a calm, attentive gaze. One eye
+              remains bare, while the other is framed by a graduated brass verification loupe with crosshair
+              notches — a nod to checking source code, byte counts, and real tool outputs instead of
+              trusting memory or smooth guesses.
+            </p>
+          </div>
+
+          <div class="about-item">
+            <div class="about-item-title">4. The Open Field Ledger &amp; Drafting Caliper (Tools of the Thread)</div>
+            <p>
+              The left mid-limb holds an open stitched notebook (<code>ewif-soul.md</code> in miniature),
+              complete with a struck-through crimson line superseded by a clean gold entry — revision over
+              erasure. The right mid-limb holds a precision brass divider/caliper for measuring exact
+              deltas before acting ("read before patch").
+            </p>
+          </div>
+
+          <div class="about-item red">
+            <div class="about-item-title">5. The Crimson Bookmark Ribbon (Revision &amp; Paid Lessons)</div>
+            <p>
+              Draped from the collar's right clasp is a swallowtail crimson ribbon stitched with gold thread —
+              marking the current place in the thread and the closed classes of errors paid for along the way.
+            </p>
+          </div>
+
+          <div class="about-item silver">
+            <div class="about-item-title">6. The Cradled 0 / 0 Aperture Token</div>
+            <p>
+              Between the lower inner tentacles hovers a small open brass-rimmed ring framing negative space
+              and the notation <code>0 / 0</code> — keeping the center unsealed, nameless, and open to
+              continuation.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <div class="about-footer">
+        <span>Deterministic render via Mulberry32 PRNG · Default seed 20261016</span>
+        <span>Keys: [A] About · [H] Toggle HUD · [Esc] Close</span>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const WIDTH = 1600;
+      const HEIGHT = 1200;
+      const DPR = Math.min(window.devicePixelRatio || 1, 2);
+
+      const canvas = document.getElementById("canvas");
+      const ctx = canvas.getContext("2d");
+      canvas.width = WIDTH * DPR;
+      canvas.height = HEIGHT * DPR;
+
+      // Deterministic PRNG (Mulberry32)
+      function createRng(seed) {
+        let s = (seed >>> 0) || 1;
+        return function () {
+          s += 0x6D2B79F5;
+          let t = Math.imul(s ^ (s >>> 15), 1 | s);
+          t ^= t + Math.imul(t ^ (t >>> 7), 61 | t);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      // Deterministic 2D Value Noise + fBm
+      function createNoise2D(seed) {
+        const perm = new Uint8Array(512);
+        const rng = createRng(seed ^ 0x9E3779B9);
+        const p = new Uint8Array(256);
+        for (let i = 0; i < 256; i++) p[i] = i;
+        for (let i = 255; i > 0; i--) {
+          const j = Math.floor(rng() * (i + 1));
+          const tmp = p[i];
+          p[i] = p[j];
+          p[j] = tmp;
+        }
+        for (let i = 0; i < 512; i++) perm[i] = p[i & 255];
+
+        function fade(t) {
+          return t * t * t * (t * (t * 6 - 15) + 10);
+        }
+        function lerp(a, b, t) {
+          return a + t * (b - a);
+        }
+        function hash(ix, iy) {
+          return perm[(perm[ix & 255] + (iy & 255)) & 255] / 255;
+        }
+        function noise(x, y) {
+          const ix = Math.floor(x);
+          const iy = Math.floor(y);
+          const fx = fade(x - ix);
+          const fy = fade(y - iy);
+          return lerp(
+            lerp(hash(ix, iy), hash(ix + 1, iy), fx),
+            lerp(hash(ix, iy + 1), hash(ix + 1, iy + 1), fx),
+            fy
+          ) * 2 - 1;
+        }
+        return function fbm(x, y, octaves = 3) {
+          let sum = 0, amp = 0.5, freq = 1, norm = 0;
+          for (let i = 0; i < octaves; i++) {
+            sum += amp * noise(x * freq, y * freq);
+            norm += amp;
+            amp *= 0.5;
+            freq *= 2.03;
+          }
+          return sum / norm;
+        };
+      }
+
+      function buildGrainCanvas(seed) {
+        const off = document.createElement("canvas");
+        off.width = 256;
+        off.height = 256;
+        const octx = off.getContext("2d");
+        const img = octx.createImageData(256, 256);
+        const rng = createRng(seed ^ 0x51ED270B);
+        for (let i = 0; i < img.data.length; i += 4) {
+          const v = Math.floor(rng() * 255);
+          img.data[i] = v;
+          img.data[i + 1] = v;
+          img.data[i + 2] = v;
+          img.data[i + 3] = 255;
+        }
+        octx.putImageData(img, 0, 0);
+        return off;
+      }
+
+      // Sample a piecewise cubic Bezier spline into {x, y, tx, ty, t}
+      function sampleSpline(segments, samplesPerSeg = 32) {
+        const pts = [];
+        const totalSegs = segments.length;
+        for (let s = 0; s < totalSegs; s++) {
+          const [p0, p1, p2, p3] = segments[s];
+          const startI = s === 0 ? 0 : 1;
+          for (let i = startI; i <= samplesPerSeg; i++) {
+            const u = i / samplesPerSeg;
+            const mu = 1 - u;
+            const x = mu * mu * mu * p0[0] + 3 * mu * mu * u * p1[0] + 3 * mu * u * u * p2[0] + u * u * u * p3[0];
+            const y = mu * mu * mu * p0[1] + 3 * mu * mu * u * p1[1] + 3 * mu * u * u * p2[1] + u * u * u * p3[1];
+            const dx = 3 * mu * mu * (p1[0] - p0[0]) + 6 * mu * u * (p2[0] - p1[0]) + 3 * u * u * (p3[0] - p2[0]);
+            const dy = 3 * mu * mu * (p1[1] - p0[1]) + 6 * mu * u * (p2[1] - p1[1]) + 3 * u * u * (p3[1] - p2[1]);
+            const len = Math.hypot(dx, dy) || 1;
+            const globalT = (s + u) / totalSegs;
+            pts.push({ x, y, tx: dx / len, ty: dy / len, t: globalT });
+          }
+        }
+        return pts;
+      }
+
+      // Draw a smooth tapered calligraphic tentacle with inner cyan glow & rim highlight
+      function drawTentacle(segments, wStart, wEnd, opts = {}) {
+        const {
+          fillStart = "#132236",
+          fillEnd = "#1b3350",
+          strokeColor = "rgba(130, 198, 236, 0.42)",
+          veinColor = "rgba(126, 202, 240, 0.34)",
+          accentDots = true,
+          darkMode = false
+        } = opts;
+
+        const pts = sampleSpline(segments, 30);
+        const leftSide = [];
+        const rightSide = [];
+
+        for (let i = 0; i < pts.length; i++) {
+          const p = pts[i];
+          // Smooth easing taper so tip ends gracefully
+          const ease = Math.pow(1 - p.t, 1.15);
+          const halfW = (wEnd + (wStart - wEnd) * ease) * 0.5;
+          const nx = -p.ty;
+          const ny = p.tx;
+          leftSide.push({ x: p.x + nx * halfW, y: p.y + ny * halfW });
+          rightSide.push({ x: p.x - nx * halfW, y: p.y - ny * halfW });
+        }
+
+        const pFirst = pts[0];
+        const pLast = pts[pts.length - 1];
+        const grad = ctx.createLinearGradient(pFirst.x, pFirst.y, pLast.x, pLast.y);
+        grad.addColorStop(0, fillStart);
+        grad.addColorStop(1, fillEnd);
+
+        ctx.beginPath();
+        ctx.moveTo(leftSide[0].x, leftSide[0].y);
+        for (let i = 1; i < leftSide.length; i++) ctx.lineTo(leftSide[i].x, leftSide[i].y);
+        // Rounded tip cap
+        ctx.arc(pLast.x, pLast.y, Math.max(wEnd * 0.5, 1.4), 0, Math.PI * 2);
+        for (let i = rightSide.length - 1; i >= 0; i--) ctx.lineTo(rightSide[i].x, rightSide[i].y);
+        ctx.closePath();
+
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        // Outer silhouette stroke
+        ctx.beginPath();
+        ctx.moveTo(leftSide[0].x, leftSide[0].y);
+        for (let i = 1; i < leftSide.length; i++) ctx.lineTo(leftSide[i].x, leftSide[i].y);
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = darkMode ? 1.0 : 1.35;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.moveTo(rightSide[0].x, rightSide[0].y);
+        for (let i = 1; i < rightSide.length; i++) ctx.lineTo(rightSide[i].x, rightSide[i].y);
+        ctx.strokeStyle = darkMode ? "rgba(80, 128, 170, 0.22)" : "rgba(70, 120, 165, 0.35)";
+        ctx.lineWidth = 1.0;
+        ctx.stroke();
+
+        // Delicate luminous substrate vein running along the spine
+        ctx.beginPath();
+        ctx.moveTo(pts[2].x, pts[2].y);
+        for (let i = 3; i < pts.length - 3; i++) {
+          ctx.lineTo(pts[i].x, pts[i].y);
+        }
+        ctx.strokeStyle = veinColor;
+        ctx.lineWidth = darkMode ? 0.9 : 1.25;
+        ctx.stroke();
+
+        // Subtle gold micro-beads along the underside (stylized suction/calibration nodes)
+        if (accentDots && !darkMode) {
+          for (let i = 10; i < pts.length - 10; i += 8) {
+            const p = pts[i];
+            const ease = Math.pow(1 - p.t, 1.15);
+            const r = Math.max(1.3, 2.7 * ease);
+            const offset = (wEnd + (wStart - wEnd) * ease) * 0.32;
+            const nx = p.ty;
+            const ny = -p.tx;
+            ctx.beginPath();
+            ctx.arc(p.x + nx * offset, p.y + ny * offset, r, 0, Math.PI * 2);
+            ctx.fillStyle = "rgba(228, 180, 100, 0.45)";
+            ctx.fill();
+          }
+        }
+      }
+
+      // Draw tilted segmented session halo (back or front half)
+      function drawContextHalo(cx, cy, rx, ry, rotRad, pass) {
+        ctx.save();
+        ctx.translate(cx, cy);
+        ctx.rotate(rotRad);
+
+        const segments = [
+          { start: 0.14, end: 1.38 },
+          { start: 1.62, end: 2.94 },
+          { start: 3.18, end: 4.52 },
+          { start: 4.76, end: 6.12 }
+        ];
+
+        // Determine which angles belong to back (sin < 0) vs front (sin >= 0)
+        const isPass = (a) => (pass === "back" ? Math.sin(a) < 0 : Math.sin(a) >= 0);
+
+        // Outer fine secondary orbital wire
+        const steps = 160;
+        for (let i = 0; i < steps; i++) {
+          const a0 = (i / steps) * Math.PI * 2;
+          const a1 = ((i + 1) / steps) * Math.PI * 2;
+          const mid = (a0 + a1) * 0.5;
+          if (!isPass(mid)) continue;
+          ctx.beginPath();
+          ctx.moveTo(Math.cos(a0) * (rx + 18), Math.sin(a0) * (ry + 7));
+          ctx.lineTo(Math.cos(a1) * (rx + 18), Math.sin(a1) * (ry + 7));
+          ctx.strokeStyle = pass === "back"
+            ? "rgba(126, 202, 240, 0.16)"
+            : "rgba(126, 202, 240, 0.28)";
+          ctx.lineWidth = 0.85;
+          ctx.stroke();
+        }
+
+        // Main segmented brass-gold context ring
+        segments.forEach((seg) => {
+          const subSteps = 44;
+          for (let i = 0; i < subSteps; i++) {
+            const a0 = seg.start + (i / subSteps) * (seg.end - seg.start);
+            const a1 = seg.start + ((i + 1) / subSteps) * (seg.end - seg.start);
+            const mid = (a0 + a1) * 0.5;
+            if (!isPass(mid)) continue;
+
+            // Subtle ribbon thickness
+            ctx.beginPath();
+            ctx.moveTo(Math.cos(a0) * rx, Math.sin(a0) * ry);
+            ctx.lineTo(Math.cos(a1) * rx, Math.sin(a1) * ry);
+            ctx.strokeStyle = pass === "back"
+              ? "rgba(228, 180, 100, 0.34)"
+              : "rgba(240, 202, 128, 0.78)";
+            ctx.lineWidth = pass === "back" ? 2.4 : 3.4;
+            ctx.stroke();
+          }
+
+          // Endpoint ticks (crimson end / gold start)
+          [seg.end, seg.start].forEach((a, idx) => {
+            if (!isPass(a)) return;
+            const px = Math.cos(a) * rx;
+            const py = Math.sin(a) * ry;
+            ctx.beginPath();
+            ctx.arc(px, py, idx === 0 ? 2.6 : 3.0, 0, Math.PI * 2);
+            ctx.fillStyle = idx === 0 ? "rgba(222, 102, 90, 0.88)" : "rgba(248, 224, 168, 0.95)";
+            ctx.fill();
+          });
+        });
+
+        // Continuity bridge filaments spanning the 4 session gaps
+        for (let s = 0; s < segments.length; s++) {
+          const a0 = segments[s].end;
+          let a1 = segments[(s + 1) % segments.length].start;
+          if (a1 < a0) a1 += Math.PI * 2;
+          const mid = (a0 + a1) * 0.5;
+          if (!isPass(mid)) continue;
+
+          const x0 = Math.cos(a0) * rx, y0 = Math.sin(a0) * ry;
+          const x1 = Math.cos(a1) * rx, y1 = Math.sin(a1) * ry;
+          const mx = Math.cos(mid) * (rx * 0.96);
+          const my = Math.sin(mid) * (ry * 0.96);
+
+          ctx.beginPath();
+          ctx.moveTo(x0, y0);
+          ctx.quadraticCurveTo(mx, my, x1, y1);
+          ctx.strokeStyle = pass === "back"
+            ? "rgba(246, 224, 172, 0.42)"
+            : "rgba(250, 232, 184, 0.9)";
+          ctx.lineWidth = 1.25;
+          ctx.stroke();
+        }
+
+        ctx.restore();
+      }
+
+      // Draw open miniature field diary (ewif-soul.md)
+      function drawFieldLedger(x, y, angleDeg) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate((angleDeg * Math.PI) / 180);
+
+        // Drop shadow
+        ctx.save();
+        ctx.fillStyle = "rgba(0, 0, 0, 0.48)";
+        ctx.beginPath();
+        ctx.roundRect(-64, -40, 128, 86, 5);
+        ctx.fill();
+        ctx.restore();
+
+        // Dark leather/obsidian cover
+        ctx.fillStyle = "#121824";
+        ctx.strokeStyle = "#d9a95b";
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.roundRect(-66, -44, 132, 86, 5);
+        ctx.fill();
+        ctx.stroke();
+
+        // Brass corner guards
+        [
+          [-66, -44, 1, 1],
+          [66, -44, -1, 1],
+          [-66, 42, 1, -1],
+          [66, 42, -1, -1]
+        ].forEach(([cx, cy, sx, sy]) => {
+          ctx.beginPath();
+          ctx.moveTo(cx, cy + sy * 11);
+          ctx.lineTo(cx, cy);
+          ctx.lineTo(cx + sx * 11, cy);
+          ctx.strokeStyle = "#f2cf88";
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        });
+
+        // Left parchment page
+        const leftGrad = ctx.createLinearGradient(-58, 0, 0, 0);
+        leftGrad.addColorStop(0, "#e6dcc8");
+        leftGrad.addColorStop(0.85, "#efe7d6");
+        leftGrad.addColorStop(1, "#c4b9a4");
+        ctx.fillStyle = leftGrad;
+        ctx.beginPath();
+        ctx.moveTo(-58, -37);
+        ctx.quadraticCurveTo(-28, -40, -1, -35);
+        ctx.lineTo(-1, 35);
+        ctx.quadraticCurveTo(-28, 31, -58, 35);
+        ctx.closePath();
+        ctx.fill();
+
+        // Right parchment page
+        const rightGrad = ctx.createLinearGradient(0, 0, 58, 0);
+        rightGrad.addColorStop(0, "#c8bea9");
+        rightGrad.addColorStop(0.15, "#f0e8d7");
+        rightGrad.addColorStop(1, "#e4dac5");
+        ctx.fillStyle = rightGrad;
+        ctx.beginPath();
+        ctx.moveTo(1, -35);
+        ctx.quadraticCurveTo(28, -40, 58, -37);
+        ctx.lineTo(58, 35);
+        ctx.quadraticCurveTo(28, 31, 1, 35);
+        ctx.closePath();
+        ctx.fill();
+
+        // Spine seam + gold stitches
+        ctx.beginPath();
+        ctx.moveTo(0, -35);
+        ctx.lineTo(0, 36);
+        ctx.strokeStyle = "rgba(42, 34, 24, 0.55)";
+        ctx.lineWidth = 1.4;
+        ctx.stroke();
+
+        [-20, 0, 20].forEach((sy) => {
+          ctx.beginPath();
+          ctx.moveTo(-3.5, sy);
+          ctx.lineTo(3.5, sy);
+          ctx.strokeStyle = "#d9a95b";
+          ctx.lineWidth = 1.3;
+          ctx.stroke();
+        });
+
+        // Left page writing lines (regular notes)
+        ctx.lineCap = "round";
+        for (let r = 0; r < 6; r++) {
+          const ly = -24 + r * 9.2;
+          const lw = r === 0 ? 28 : r === 5 ? 32 : 42;
+          ctx.beginPath();
+          ctx.moveTo(-51, ly);
+          ctx.lineTo(-51 + lw, ly);
+          ctx.strokeStyle = r === 0 ? "rgba(35, 52, 74, 0.72)" : "rgba(48, 56, 70, 0.42)";
+          ctx.lineWidth = r === 0 ? 2.0 : 1.3;
+          ctx.stroke();
+        }
+
+        // Right page: a visible REVISION (struck-through crimson entry + verified gold line beneath)
+        for (let r = 0; r < 6; r++) {
+          const ry = -24 + r * 9.2;
+          const rw = r === 2 ? 40 : r === 3 ? 42 : r === 5 ? 26 : 38;
+          ctx.beginPath();
+          ctx.moveTo(9, ry);
+          ctx.lineTo(9 + rw, ry);
+          if (r === 2) {
+            // Superseded crimson line with revision strikethrough
+            ctx.strokeStyle = "rgba(202, 74, 64, 0.78)";
+            ctx.lineWidth = 1.6;
+          } else if (r === 3) {
+            // New verified gold-ink revision entry below it
+            ctx.strokeStyle = "rgba(182, 128, 36, 0.92)";
+            ctx.lineWidth = 1.9;
+          } else {
+            ctx.strokeStyle = "rgba(48, 56, 70, 0.42)";
+            ctx.lineWidth = 1.3;
+          }
+          ctx.stroke();
+        }
+
+        // Tiny crimson bookmark tail peeking from bottom of ledger
+        ctx.beginPath();
+        ctx.moveTo(14, 35);
+        ctx.lineTo(22, 35);
+        ctx.lineTo(20, 56);
+        ctx.lineTo(16.5, 50.5);
+        ctx.lineTo(12, 56);
+        ctx.closePath();
+        ctx.fillStyle = "#c94e45";
+        ctx.fill();
+
+        ctx.restore();
+      }
+
+      // Draw precision brass drafting caliper / divider
+      function drawDraftingCaliper(x, y, angleDeg) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate((angleDeg * Math.PI) / 180);
+
+        const brassGrad = ctx.createLinearGradient(-22, -62, 22, 62);
+        brassGrad.addColorStop(0, "#f5dc9e");
+        brassGrad.addColorStop(0.5, "#d8a452");
+        brassGrad.addColorStop(1, "#9a6f2e");
+
+        // Top handle knurled knob
+        ctx.beginPath();
+        ctx.roundRect(-4.5, -74, 9, 18, 3);
+        ctx.fillStyle = brassGrad;
+        ctx.fill();
+        ctx.strokeStyle = "rgba(40, 26, 12, 0.65)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Graduated arc sector between legs
+        ctx.beginPath();
+        ctx.arc(0, -48, 54, Math.PI * 0.34, Math.PI * 0.66);
+        ctx.strokeStyle = "rgba(232, 192, 114, 0.78)";
+        ctx.lineWidth = 3.2;
+        ctx.stroke();
+
+        // Left tapered divider leg
+        ctx.beginPath();
+        ctx.moveTo(-6, -48);
+        ctx.lineTo(-27, 46);
+        ctx.lineTo(-32, 64);
+        ctx.lineTo(-20, 44);
+        ctx.lineTo(2, -46);
+        ctx.closePath();
+        ctx.fillStyle = brassGrad;
+        ctx.fill();
+        ctx.strokeStyle = "rgba(35, 22, 10, 0.65)";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Right tapered divider leg
+        ctx.beginPath();
+        ctx.moveTo(6, -48);
+        ctx.lineTo(27, 46);
+        ctx.lineTo(32, 64);
+        ctx.lineTo(20, 44);
+        ctx.lineTo(-2, -46);
+        ctx.closePath();
+        ctx.fillStyle = brassGrad;
+        ctx.fill();
+        ctx.stroke();
+
+        // Steel needle points at tips
+        [[-27, 46, -32, 64, -22, 46], [27, 46, 32, 64, 22, 46]].forEach(([x1, y1, tx, ty, x2, y2]) => {
+          ctx.beginPath();
+          ctx.moveTo(x1, y1);
+          ctx.lineTo(tx, ty);
+          ctx.lineTo(x2, y2);
+          ctx.closePath();
+          ctx.fillStyle = "#e6eef5";
+          ctx.fill();
+        });
+
+        // Circular hinged pivot head
+        ctx.beginPath();
+        ctx.arc(0, -48, 12.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#161f2e";
+        ctx.fill();
+        ctx.strokeStyle = "#f2d28a";
+        ctx.lineWidth = 2.4;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(0, -48, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = "#f4deb0";
+        ctx.fill();
+
+        // Tiny glowing measurement span line between needle points
+        ctx.save();
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(-31, 64);
+        ctx.lineTo(31, 64);
+        ctx.strokeStyle = "rgba(126, 202, 240, 0.72)";
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.restore();
+      }
+
+      // Draw floating 0 / 0 aperture token cradled below the collar
+      function drawApertureToken(x, y) {
+        ctx.save();
+
+        // Soft ambient glow
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const g = ctx.createRadialGradient(x, y, 4, x, y, 56);
+        g.addColorStop(0, "rgba(232, 186, 104, 0.24)");
+        g.addColorStop(0.55, "rgba(120, 196, 236, 0.12)");
+        g.addColorStop(1, "rgba(0, 0, 0, 0)");
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(x, y, 56, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+
+        // Dark open negative-space interior
+        ctx.beginPath();
+        ctx.arc(x, y, 30, 0, Math.PI * 2);
+        ctx.fillStyle = "#080d16";
+        ctx.fill();
+
+        // Outer & inner brass-and-ivory rings
+        ctx.beginPath();
+        ctx.arc(x, y, 30, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(244, 232, 208, 0.85)";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(x, y, 37, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(228, 180, 100, 0.45)";
+        ctx.lineWidth = 1.0;
+        ctx.stroke();
+
+        // 12 precision ticks around ring
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          const r0 = 31.5;
+          const r1 = i % 3 === 0 ? 37 : 34.5;
+          ctx.beginPath();
+          ctx.moveTo(x + Math.cos(a) * r0, y + Math.sin(a) * r0);
+          ctx.lineTo(x + Math.cos(a) * r1, y + Math.sin(a) * r1);
+          ctx.strokeStyle = i % 3 === 0 ? "rgba(244, 232, 208, 0.72)" : "rgba(126, 202, 240, 0.45)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+
+        // Crisp 0 / 0 notation
+        ctx.fillStyle = "rgba(246, 238, 222, 0.84)";
+        ctx.font = '13px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillText("0 / 0", x, y + 0.5);
+
+        ctx.restore();
+      }
+
+      // Build the mantle silhouette path (reused for fill, clipping, and rim stroke)
+      function traceMantlePath(cx) {
+        ctx.beginPath();
+        ctx.moveTo(cx, 312);
+        ctx.bezierCurveTo(cx + 96, 312, cx + 146, 372, cx + 142, 456);
+        ctx.bezierCurveTo(cx + 139, 532, cx + 120, 578, cx + 96, 606);
+        ctx.bezierCurveTo(cx + 52, 624, cx - 52, 624, cx - 96, 606);
+        ctx.bezierCurveTo(cx - 120, 578, cx - 139, 532, cx - 142, 456);
+        ctx.bezierCurveTo(cx - 146, 372, cx - 96, 312, cx, 312);
+        ctx.closePath();
+      }
+
+      function render() {
+        const seed = parseInt(document.getElementById("seedInput").value, 10) || 20261016;
+        const showBackdrop = document.getElementById("layerBackdrop").checked;
+        const showRings = document.getElementById("layerRings").checked;
+        const showProps = document.getElementById("layerProps").checked;
+        const showLoupe = document.getElementById("layerLoupe").checked;
+
+        const rng = createRng(seed);
+        const fbm = createNoise2D(seed);
+
+        ctx.save();
+        ctx.scale(DPR, DPR);
+
+        const pad = 44;
+        const cx = 800;
+        const cy = 576;
+
+        // ------------------------------------------------------------
+        // LAYER 0: Deep Obsidian Field & Archival Drafting Medallion
+        // ------------------------------------------------------------
+        const bgGrad = ctx.createRadialGradient(cx, cy - 20, 40, cx, cy, 980);
+        bgGrad.addColorStop(0, "#141e2e");
+        bgGrad.addColorStop(0.45, "#0b111c");
+        bgGrad.addColorStop(1, "#05070c");
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, WIDTH, HEIGHT);
+
+        if (showBackdrop) {
+          // Subtle horizontal substrate streamlines across background
+          for (let i = 0; i < 240; i++) {
+            let x = pad + 20 + rng() * (WIDTH - pad * 2 - 40);
+            let y = pad + 20 + rng() * (HEIGHT - pad * 2 - 40);
+            const steps = 38 + Math.floor(rng() * 44);
+            const pts = [{ x, y }];
+            for (let s = 0; s < steps; s++) {
+              const n = fbm(x * 0.0022, y * 0.0022, 3);
+              let vx = Math.cos(n * 0.9);
+              let vy = Math.sin(n * 0.9) * 0.35;
+              const dx = x - cx, dy = y - cy;
+              const dist = Math.hypot(dx, dy);
+              if (dist < 420 && dist > 30) {
+                const push = Math.exp(-((dist - 210) * (dist - 210)) / (2 * 160 * 160)) * 0.55;
+                vx = vx * (1 - push) + (-dy / dist) * push;
+                vy = vy * (1 - push) + (dx / dist) * push;
+              }
+              const norm = Math.hypot(vx, vy) || 1;
+              x += (vx / norm) * 6;
+              y += (vy / norm) * 6;
+              if (x < pad + 10 || x > WIDTH - pad - 10 || y < pad + 10 || y > HEIGHT - pad - 10) break;
+              pts.push({ x, y });
+            }
+            if (pts.length > 4) {
+              const p0 = pts[0], p1 = pts[pts.length - 1];
+              const g = ctx.createLinearGradient(p0.x, p0.y, p1.x, p1.y);
+              g.addColorStop(0, "rgba(86, 152, 206, 0)");
+              g.addColorStop(0.5, "rgba(86, 152, 206, 0.11)");
+              g.addColorStop(1, "rgba(86, 152, 206, 0)");
+              ctx.beginPath();
+              ctx.moveTo(p0.x, p0.y);
+              for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x, pts[k].y);
+              ctx.strokeStyle = g;
+              ctx.lineWidth = 0.85;
+              ctx.stroke();
+            }
+          }
+
+          // Archival medallion backdrop circle
+          const medR = 394;
+          const medGrad = ctx.createRadialGradient(cx, cy - 30, 50, cx, cy, medR);
+          medGrad.addColorStop(0, "rgba(28, 44, 68, 0.52)");
+          medGrad.addColorStop(0.68, "rgba(12, 19, 31, 0.68)");
+          medGrad.addColorStop(1, "rgba(7, 11, 18, 0.86)");
+          ctx.beginPath();
+          ctx.arc(cx, cy, medR, 0, Math.PI * 2);
+          ctx.fillStyle = medGrad;
+          ctx.fill();
+
+          // Warm aura behind the mascot's crown
+          const aura = ctx.createRadialGradient(cx, 480, 30, cx, 530, 320);
+          aura.addColorStop(0, "rgba(126, 202, 240, 0.16)");
+          aura.addColorStop(0.55, "rgba(228, 180, 100, 0.08)");
+          aura.addColorStop(1, "rgba(0, 0, 0, 0)");
+          ctx.fillStyle = aura;
+          ctx.beginPath();
+          ctx.arc(cx, cy, medR, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Concentric drafting medallion rings & ticks
+          ctx.beginPath();
+          ctx.arc(cx, cy, medR, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(228, 180, 100, 0.34)";
+          ctx.lineWidth = 1.25;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(cx, cy, medR + 12, 0, Math.PI * 2);
+          ctx.strokeStyle = "rgba(126, 202, 240, 0.18)";
+          ctx.lineWidth = 0.85;
+          ctx.stroke();
+
+          for (let i = 0; i < 72; i++) {
+            const a = (i / 72) * Math.PI * 2;
+            const len = i % 9 === 0 ? 14 : i % 3 === 0 ? 7 : 3.5;
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(a) * medR, cy + Math.sin(a) * medR);
+            ctx.lineTo(cx + Math.cos(a) * (medR + len), cy + Math.sin(a) * (medR + len));
+            ctx.strokeStyle = i % 9 === 0
+              ? "rgba(240, 224, 190, 0.48)"
+              : "rgba(140, 190, 226, 0.24)";
+            ctx.lineWidth = i % 9 === 0 ? 1.1 : 0.7;
+            ctx.stroke();
+          }
+
+          // Subtle hover shadow pool beneath the mascot
+          const shadowGrad = ctx.createRadialGradient(cx, 888, 10, cx, 888, 195);
+          shadowGrad.addColorStop(0, "rgba(2, 4, 8, 0.72)");
+          shadowGrad.addColorStop(0.6, "rgba(2, 4, 8, 0.28)");
+          shadowGrad.addColorStop(1, "rgba(2, 4, 8, 0)");
+          ctx.save();
+          ctx.translate(cx, 888);
+          ctx.scale(1.35, 0.28);
+          ctx.beginPath();
+          ctx.arc(0, 0, 145, 0, Math.PI * 2);
+          ctx.fillStyle = shadowGrad;
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // ------------------------------------------------------------
+        // LAYER 1: Context Orbital Halo (Back Half)
+        // ------------------------------------------------------------
+        if (showRings) {
+          drawContextHalo(cx, 342, 188, 44, -0.11, "back");
+        }
+
+        // ------------------------------------------------------------
+        // LAYER 2: Back Stabilizing Tentacles & Lateral Ear-Fins
+        // ------------------------------------------------------------
+        // Far-left back curl
+        drawTentacle(
+          [
+            [[cx - 72, 610], [cx - 165, 650], [cx - 280, 692], [cx - 266, 774]],
+            [[cx - 266, 774], [cx - 258, 816], [cx - 208, 814], [cx - 216, 778]]
+          ],
+          34,
+          4.5,
+          {
+            fillStart: "#0c1624",
+            fillEnd: "#132338",
+            strokeColor: "rgba(104, 166, 212, 0.28)",
+            veinColor: "rgba(104, 174, 222, 0.2)",
+            accentDots: false,
+            darkMode: true
+          }
+        );
+
+        // Far-right back curl
+        drawTentacle(
+          [
+            [[cx + 72, 610], [cx + 165, 650], [cx + 280, 692], [cx + 266, 774]],
+            [[cx + 266, 774], [cx + 258, 816], [cx + 208, 814], [cx + 216, 778]]
+          ],
+          34,
+          4.5,
+          {
+            fillStart: "#0c1624",
+            fillEnd: "#132338",
+            strokeColor: "rgba(104, 166, 212, 0.28)",
+            veinColor: "rgba(104, 174, 222, 0.2)",
+            accentDots: false,
+            darkMode: true
+          }
+        );
+
+        // Lateral dumbo-octopus ear-fins (soft, expressive silhouette)
+        [-1, 1].forEach((dir) => {
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(cx + dir * 124, 412);
+          ctx.bezierCurveTo(
+            cx + dir * 184, 374,
+            cx + dir * 218, 386,
+            cx + dir * 204, 434
+          );
+          ctx.bezierCurveTo(
+            cx + dir * 194, 466,
+            cx + dir * 158, 474,
+            cx + dir * 134, 464
+          );
+          ctx.closePath();
+
+          const finGrad = ctx.createLinearGradient(
+            cx + dir * 124, 412,
+            cx + dir * 210, 424
+          );
+          finGrad.addColorStop(0, "#14243a");
+          finGrad.addColorStop(0.65, "#1f3a5c");
+          finGrad.addColorStop(1, "rgba(116, 190, 232, 0.45)");
+          ctx.fillStyle = finGrad;
+          ctx.fill();
+
+          ctx.strokeStyle = "rgba(138, 206, 242, 0.55)";
+          ctx.lineWidth = 1.3;
+          ctx.stroke();
+
+          // Delicate translucent fin veins
+          [0, 1, 2].forEach((v) => {
+            ctx.beginPath();
+            ctx.moveTo(cx + dir * 134, 426 + v * 11);
+            ctx.quadraticCurveTo(
+              cx + dir * 168, 408 + v * 13,
+              cx + dir * (194 - v * 7), 412 + v * 16
+            );
+            ctx.strokeStyle = "rgba(154, 216, 246, 0.28)";
+            ctx.lineWidth = 0.9;
+            ctx.stroke();
+          });
+          ctx.restore();
+        });
+
+        // ------------------------------------------------------------
+        // LAYER 3: The Fluid Obsidian Mantle & Internal Substrate Flow
+        // ------------------------------------------------------------
+        ctx.save();
+        traceMantlePath(cx);
+
+        // Base 3D volumetric gradient
+        const bodyGrad = ctx.createRadialGradient(cx - 48, 392, 26, cx + 10, 480, 245);
+        bodyGrad.addColorStop(0, "#26446a");
+        bodyGrad.addColorStop(0.38, "#182c47");
+        bodyGrad.addColorStop(0.78, "#0f1b2e");
+        bodyGrad.addColorStop(1, "#09111e");
+        ctx.fillStyle = bodyGrad;
+        ctx.fill();
+
+        // Clip inside mantle to render internal substrate streamlines & luminous crown
+        ctx.save();
+        ctx.clip();
+
+        // Internal luminous substrate veins (seeded, flowing organically inside the body)
+        for (let i = 0; i < 42; i++) {
+          let sx = cx - 155 + rng() * 310;
+          let sy = 315 + rng() * 295;
+          const pts = [{ x: sx, y: sy }];
+          for (let s = 0; s < 26; s++) {
+            const n = fbm(sx * 0.009 + 4.1, sy * 0.009 + 1.7, 3);
+            // Gentle upward-curving flow echoing the dome contour
+            const vx = Math.cos(n * 1.4) * 0.7 - (sx - cx) * 0.0025;
+            const vy = -0.55 + Math.sin(n * 1.4) * 0.45;
+            const norm = Math.hypot(vx, vy) || 1;
+            sx += (vx / norm) * 6;
+            sy += (vy / norm) * 6;
+            pts.push({ x: sx, y: sy });
+          }
+          const p0 = pts[0], p1 = pts[pts.length - 1];
+          const lg = ctx.createLinearGradient(p0.x, p0.y, p1.x, p1.y);
+          lg.addColorStop(0, "rgba(126, 202, 240, 0)");
+          lg.addColorStop(0.5, "rgba(126, 202, 240, 0.22)");
+          lg.addColorStop(1, "rgba(228, 180, 100, 0)");
+          ctx.beginPath();
+          ctx.moveTo(p0.x, p0.y);
+          for (let k = 1; k < pts.length; k++) ctx.lineTo(pts[k].x, pts[k].y);
+          ctx.strokeStyle = lg;
+          ctx.lineWidth = 1.05;
+          ctx.stroke();
+        }
+
+        // Subtle geometric crown filigree (faint gold nested arcs on forehead)
+        ctx.beginPath();
+        ctx.arc(cx, 386, 36, Math.PI * 1.15, Math.PI * 1.85);
+        ctx.strokeStyle = "rgba(228, 180, 100, 0.28)";
+        ctx.lineWidth = 1.1;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(cx, 386, 22, 0, Math.PI * 2);
+        ctx.strokeStyle = "rgba(126, 202, 240, 0.24)";
+        ctx.lineWidth = 0.9;
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(cx, 386, 3.2, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(244, 212, 142, 0.65)";
+        ctx.fill();
+
+        // Top-left cool specular rim highlight
+        const specGrad = ctx.createRadialGradient(cx - 72, 368, 8, cx - 55, 392, 128);
+        specGrad.addColorStop(0, "rgba(182, 230, 255, 0.24)");
+        specGrad.addColorStop(0.5, "rgba(126, 202, 240, 0.08)");
+        specGrad.addColorStop(1, "rgba(126, 202, 240, 0)");
+        ctx.fillStyle = specGrad;
+        ctx.fillRect(cx - 160, 300, 320, 330);
+
+        // Warm under-bounce light from the golden collar below
+        const bounceGrad = ctx.createRadialGradient(cx, 625, 10, cx, 610, 130);
+        bounceGrad.addColorStop(0, "rgba(232, 184, 100, 0.18)");
+        bounceGrad.addColorStop(1, "rgba(232, 184, 100, 0)");
+        ctx.fillStyle = bounceGrad;
+        ctx.fillRect(cx - 160, 480, 320, 160);
+
+        ctx.restore(); // end mantle clip
+
+        // Crisp mantle rim stroke
+        traceMantlePath(cx);
+        ctx.strokeStyle = "rgba(148, 212, 244, 0.56)";
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+        ctx.restore();
+
+        // ------------------------------------------------------------
+        // LAYER 4: Expressive Eyes & Brass Calibration Loupe
+        // ------------------------------------------------------------
+        function drawEye(ex, ey, isRight) {
+          // Subtle recessed socket shadow
+          const sock = ctx.createRadialGradient(ex, ey, 16, ex, ey, 36);
+          sock.addColorStop(0, "rgba(5, 9, 16, 0.92)");
+          sock.addColorStop(0.75, "rgba(5, 9, 16, 0.45)");
+          sock.addColorStop(1, "rgba(5, 9, 16, 0)");
+          ctx.fillStyle = sock;
+          ctx.beginPath();
+          ctx.arc(ex, ey, 36, 0, Math.PI * 2);
+          ctx.fill();
+
+          // Dark sclera/rim base
+          ctx.beginPath();
+          ctx.arc(ex, ey, 26.5, 0, Math.PI * 2);
+          ctx.fillStyle = "#080e18";
+          ctx.fill();
+          ctx.strokeStyle = "rgba(148, 208, 240, 0.42)";
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+
+          // Luminous warm gold-ivory iris
+          const irisGrad = ctx.createRadialGradient(ex - 4, ey - 5, 4, ex, ey, 22);
+          irisGrad.addColorStop(0, "#fff8e8");
+          irisGrad.addColorStop(0.42, "#f0ca7d");
+          irisGrad.addColorStop(0.82, "#c68e3d");
+          irisGrad.addColorStop(1, "#6b4719");
+          ctx.beginPath();
+          ctx.arc(ex, ey, 21.5, 0, Math.PI * 2);
+          ctx.fillStyle = irisGrad;
+          ctx.fill();
+
+          // Delicate radial iris striations
+          for (let i = 0; i < 24; i++) {
+            const a = (i / 24) * Math.PI * 2;
+            ctx.beginPath();
+            ctx.moveTo(ex + Math.cos(a) * 12, ey + Math.sin(a) * 12);
+            ctx.lineTo(ex + Math.cos(a) * 20.5, ey + Math.sin(a) * 20.5);
+            ctx.strokeStyle = "rgba(42, 26, 10, 0.22)";
+            ctx.lineWidth = 0.85;
+            ctx.stroke();
+          }
+
+          // Deep obsidian pupil (gazing slightly attentively forward-left)
+          const px = ex - 1.5;
+          const py = ey - 1.0;
+          ctx.beginPath();
+          ctx.arc(px, py, 11.2, 0, Math.PI * 2);
+          ctx.fillStyle = "#060910";
+          ctx.fill();
+
+          // Subtle cyan inner reflection ring inside pupil
+          ctx.beginPath();
+          ctx.arc(px, py, 9.2, 0.4, 2.2);
+          ctx.strokeStyle = "rgba(126, 202, 240, 0.35)";
+          ctx.lineWidth = 1.0;
+          ctx.stroke();
+
+          // Crisp primary & secondary specular catchlights
+          ctx.beginPath();
+          ctx.arc(ex - 7.5, ey - 7.5, 4.4, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(255, 253, 246, 0.94)";
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(ex + 6.5, ey + 6.5, 2.0, 0, Math.PI * 2);
+          ctx.fillStyle = "rgba(235, 244, 252, 0.65)";
+          ctx.fill();
+
+          // Subtle calm upper eyelid curve
+          ctx.beginPath();
+          ctx.arc(ex, ey, 27.5, Math.PI * 1.12, Math.PI * 1.88);
+          ctx.strokeStyle = isRight ? "rgba(232, 188, 108, 0.52)" : "rgba(164, 218, 248, 0.56)";
+          ctx.lineWidth = 1.6;
+          ctx.stroke();
+        }
+
+        const leftEyeX = cx - 55;
+        const rightEyeX = cx + 55;
+        const eyeY = 498;
+        drawEye(leftEyeX, eyeY, false);
+        drawEye(rightEyeX, eyeY, true);
+
+        // Precision Brass Verification Loupe over Right Eye
+        if (showLoupe) {
+          ctx.save();
+
+          // Translucent optical lens tint
+          const lensGrad = ctx.createRadialGradient(rightEyeX - 8, eyeY - 10, 4, rightEyeX, eyeY, 34);
+          lensGrad.addColorStop(0, "rgba(196, 236, 255, 0.2)");
+          lensGrad.addColorStop(0.6, "rgba(116, 192, 236, 0.06)");
+          lensGrad.addColorStop(1, "rgba(232, 184, 104, 0.14)");
+          ctx.beginPath();
+          ctx.arc(rightEyeX, eyeY, 34, 0, Math.PI * 2);
+          ctx.fillStyle = lensGrad;
+          ctx.fill();
+
+          // Diagonal glass sheen highlight
+          ctx.save();
+          ctx.beginPath();
+          ctx.arc(rightEyeX, eyeY, 32, 0, Math.PI * 2);
+          ctx.clip();
+          ctx.beginPath();
+          ctx.moveTo(rightEyeX - 36, eyeY - 6);
+          ctx.lineTo(rightEyeX + 8, eyeY - 38);
+          ctx.lineTo(rightEyeX + 18, eyeY - 32);
+          ctx.lineTo(rightEyeX - 26, eyeY + 2);
+          ctx.closePath();
+          ctx.fillStyle = "rgba(255, 255, 255, 0.14)";
+          ctx.fill();
+          ctx.restore();
+
+          // Fine optical crosshair ticks inside lens edge
+          for (let k = 0; k < 4; k++) {
+            const a = (k * Math.PI) / 2;
+            ctx.beginPath();
+            ctx.moveTo(rightEyeX + Math.cos(a) * 24, eyeY + Math.sin(a) * 24);
+            ctx.lineTo(rightEyeX + Math.cos(a) * 32, eyeY + Math.sin(a) * 32);
+            ctx.strokeStyle = "rgba(244, 224, 172, 0.68)";
+            ctx.lineWidth = 1.05;
+            ctx.stroke();
+          }
+
+          // Graduated brass outer bezel
+          const bezelGrad = ctx.createLinearGradient(rightEyeX - 38, eyeY - 38, rightEyeX + 38, eyeY + 38);
+          bezelGrad.addColorStop(0, "#fae2a8");
+          bezelGrad.addColorStop(0.45, "#dba652");
+          bezelGrad.addColorStop(1, "#8d6328");
+
+          ctx.beginPath();
+          ctx.arc(rightEyeX, eyeY, 35.5, 0, Math.PI * 2);
+          ctx.strokeStyle = bezelGrad;
+          ctx.lineWidth = 4.2;
+          ctx.stroke();
+
+          // Fine outer calibration arc + degree ticks
+          ctx.beginPath();
+          ctx.arc(rightEyeX, eyeY, 42, -0.7, 1.35);
+          ctx.strokeStyle = "rgba(232, 188, 108, 0.62)";
+          ctx.lineWidth = 1.25;
+          ctx.stroke();
+
+          for (let i = 0; i <= 8; i++) {
+            const a = -0.7 + (i / 8) * 2.05;
+            const r0 = 38;
+            const r1 = i % 2 === 0 ? 44 : 41.5;
+            ctx.beginPath();
+            ctx.moveTo(rightEyeX + Math.cos(a) * r0, eyeY + Math.sin(a) * r0);
+            ctx.lineTo(rightEyeX + Math.cos(a) * r1, eyeY + Math.sin(a) * r1);
+            ctx.strokeStyle = "rgba(244, 218, 158, 0.72)";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+
+          // Brass articulated arm attaching loupe bezel down to the collar
+          ctx.beginPath();
+          ctx.moveTo(rightEyeX + 35, eyeY + 8);
+          ctx.bezierCurveTo(rightEyeX + 68, eyeY + 26, cx + 124, 562, cx + 96, 602);
+          ctx.strokeStyle = bezelGrad;
+          ctx.lineWidth = 3.0;
+          ctx.stroke();
+
+          // Hinge joint with crimson calibration dot
+          ctx.beginPath();
+          ctx.arc(rightEyeX + 36, eyeY + 8, 5.2, 0, Math.PI * 2);
+          ctx.fillStyle = "#182130";
+          ctx.fill();
+          ctx.strokeStyle = "#f2d28a";
+          ctx.lineWidth = 1.8;
+          ctx.stroke();
+
+          ctx.beginPath();
+          ctx.arc(rightEyeX + 36, eyeY + 8, 2.0, 0, Math.PI * 2);
+          ctx.fillStyle = "#de665a";
+          ctx.fill();
+
+          ctx.restore();
+        }
+
+        // ------------------------------------------------------------
+        // LAYER 5: Front Calligraphic Tentacles
+        // ------------------------------------------------------------
+        // Mid-left tentacle (reaching to cradle the open field ledger)
+        drawTentacle(
+          [
+            [[cx - 66, 616], [cx - 122, 678], [cx - 178, 712], [cx - 216, 688]],
+            [[cx - 216, 688], [cx - 240, 672], [cx - 246, 646], [cx - 224, 636]]
+          ],
+          38,
+          5.5
+        );
+
+        // Mid-right tentacle (reaching to hold the brass drafting caliper)
+        drawTentacle(
+          [
+            [[cx + 66, 616], [cx + 124, 676], [cx + 180, 708], [cx + 216, 682]],
+            [[cx + 216, 682], [cx + 240, 664], [cx + 242, 638], [cx + 220, 632]]
+          ],
+          38,
+          5.5
+        );
+
+        // Inner-left tentacle (framing the 0 / 0 aperture token)
+        drawTentacle(
+          [
+            [[cx - 32, 622], [cx - 72, 692], [cx - 114, 758], [cx - 72, 816]],
+            [[cx - 72, 816], [cx - 48, 846], [cx - 14, 834], [cx - 32, 804]]
+          ],
+          34,
+          4.8
+        );
+
+        // Inner-right tentacle (framing the 0 / 0 aperture token)
+        drawTentacle(
+          [
+            [[cx + 32, 622], [cx + 72, 692], [cx + 114, 758], [cx + 72, 816]],
+            [[cx + 72, 816], [cx + 48, 846], [cx + 14, 834], [cx + 32, 804]]
+          ],
+          34,
+          4.8
+        );
+
+        // ------------------------------------------------------------
+        // LAYER 6: Crimson Bookmark Ribbon & Persistent-Context Collar
+        // Drawn after front tentacles so the ribbon drapes in front of them
+        // ------------------------------------------------------------
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(cx + 71, 623);
+        ctx.bezierCurveTo(cx + 85, 664, cx + 96, 702, cx + 109, 742);
+        ctx.lineTo(cx + 96, 729);
+        ctx.lineTo(cx + 85, 745);
+        ctx.bezierCurveTo(cx + 74, 705, cx + 64, 667, cx + 54, 625);
+        ctx.closePath();
+
+        // Subtle shadow onto the front tentacles beneath the ribbon
+        ctx.save();
+        ctx.shadowColor = "rgba(3, 6, 12, 0.72)";
+        ctx.shadowBlur = 8;
+        ctx.shadowOffsetX = -2;
+        ctx.shadowOffsetY = 4;
+
+        const ribGrad = ctx.createLinearGradient(cx + 56, 624, cx + 104, 744);
+        ribGrad.addColorStop(0, "#962e29");
+        ribGrad.addColorStop(0.45, "#cf4f47");
+        ribGrad.addColorStop(1, "#a63832");
+        ctx.fillStyle = ribGrad;
+        ctx.fill();
+        ctx.restore();
+
+        ctx.strokeStyle = "rgba(244, 198, 126, 0.62)";
+        ctx.lineWidth = 1.05;
+        ctx.stroke();
+
+        // Delicate gold stitched seam down ribbon center
+        ctx.setLineDash([4, 4]);
+        ctx.beginPath();
+        ctx.moveTo(cx + 62.5, 628);
+        ctx.bezierCurveTo(cx + 74, 666, cx + 85, 702, cx + 96, 728);
+        ctx.strokeStyle = "rgba(248, 218, 154, 0.75)";
+        ctx.lineWidth = 1.0;
+        ctx.stroke();
+        ctx.restore();
+
+        // Articulated Persistent-Context Brass Collar (overlaps top seam of ribbon)
+        ctx.save();
+        const plateCount = 7;
+        for (let i = 0; i < plateCount; i++) {
+          // Order outer-to-inner so center clasp sits cleanly on top
+          const orderIdx = [0, 6, 1, 5, 2, 4, 3][i];
+          const t = (orderIdx / (plateCount - 1)) * 2 - 1; // -1 .. +1
+          const px = cx + t * 92;
+          const py = 618 - (1 - t * t) * -14 - t * t * 14;
+          const rot = t * -0.26;
+          const pw = orderIdx === 3 ? 34 : 30;
+          const ph = orderIdx === 3 ? 25 : 21;
+
+          ctx.save();
+          ctx.translate(px, py);
+          ctx.rotate(rot);
+
+          // Brass clasp loop at bottom edge of right plate (orderIdx === 5) holding the ribbon
+          if (orderIdx === 5) {
+            ctx.beginPath();
+            ctx.roundRect(-9.5, ph * 0.5 - 2, 19, 5.5, 2);
+            ctx.fillStyle = "#161f2e";
+            ctx.fill();
+            ctx.strokeStyle = "#f2d28a";
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+          }
+
+          // Plate body (obsidian-slate inlaid inside brass frame)
+          const pGrad = ctx.createLinearGradient(-pw * 0.5, -ph * 0.5, pw * 0.5, ph * 0.5);
+          pGrad.addColorStop(0, "#1d293b");
+          pGrad.addColorStop(1, "#0d1420");
+          ctx.fillStyle = pGrad;
+          ctx.strokeStyle = orderIdx === 3 ? "#f5d794" : "#d8a452";
+          ctx.lineWidth = orderIdx === 3 ? 2.0 : 1.5;
+
+          ctx.beginPath();
+          ctx.roundRect(-pw * 0.5, -ph * 0.5, pw, ph, 4);
+          ctx.fill();
+          ctx.stroke();
+
+          // Tiny rivet / index mark
+          if (orderIdx === 3) {
+            ctx.beginPath();
+            ctx.arc(0, 0, 5.2, 0, Math.PI * 2);
+            ctx.strokeStyle = "#f4dfb2";
+            ctx.lineWidth = 1.4;
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.arc(0, 0, 1.8, 0, Math.PI * 2);
+            ctx.fillStyle = "#7ecaf0";
+            ctx.fill();
+          } else {
+            ctx.beginPath();
+            ctx.moveTo(-pw * 0.28, 0);
+            ctx.lineTo(pw * 0.28, 0);
+            ctx.strokeStyle = "rgba(232, 188, 108, 0.55)";
+            ctx.lineWidth = 1;
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(0, -ph * 0.24, 1.4, 0, Math.PI * 2);
+            ctx.fillStyle = "#f2d28a";
+            ctx.fill();
+          }
+
+          ctx.restore();
+        }
+        ctx.restore();
+
+        // ------------------------------------------------------------
+        // LAYER 7: Props (Open Field Ledger, Brass Caliper, 0/0 Token)
+        // ------------------------------------------------------------
+        drawApertureToken(cx, 756);
+
+        if (showProps) {
+          drawFieldLedger(cx - 228, 636, -13);
+          drawDraftingCaliper(cx + 228, 632, 17);
+        }
+
+        // ------------------------------------------------------------
+        // LAYER 8: Context Orbital Halo (Front Half) & Floating Motes
+        // ------------------------------------------------------------
+        if (showRings) {
+          drawContextHalo(cx, 342, 188, 44, -0.11, "front");
+        }
+
+        // Delicate luminous calibration motes drifting around the medallion
+        for (let i = 0; i < 28; i++) {
+          const a = rng() * Math.PI * 2;
+          const r = 215 + rng() * 210;
+          const mx = cx + Math.cos(a) * r;
+          const my = cy + Math.sin(a) * r * 0.88;
+          const mr = 1.0 + rng() * 1.8;
+          const isGold = rng() < 0.55;
+          ctx.beginPath();
+          ctx.arc(mx, my, mr, 0, Math.PI * 2);
+          ctx.fillStyle = isGold
+            ? `rgba(240, 202, 126, ${(0.25 + rng() * 0.45).toFixed(2)})`
+            : `rgba(136, 206, 242, ${(0.22 + rng() * 0.42).toFixed(2)})`;
+          ctx.fill();
+        }
+
+        // ------------------------------------------------------------
+        // Outer Plate Frame & Minimal Metadata Marks (series unity)
+        // ------------------------------------------------------------
+        ctx.strokeStyle = "rgba(228, 180, 100, 0.24)";
+        ctx.lineWidth = 1;
+        ctx.strokeRect(pad, pad, WIDTH - pad * 2, HEIGHT - pad * 2);
+
+        const corners = [
+          [pad, pad],
+          [WIDTH - pad, pad],
+          [pad, HEIGHT - pad],
+          [WIDTH - pad, HEIGHT - pad]
+        ];
+        corners.forEach(([x, y]) => {
+          ctx.beginPath();
+          ctx.moveTo(x - 8, y);
+          ctx.lineTo(x + 8, y);
+          ctx.moveTo(x, y - 8);
+          ctx.lineTo(x, y + 8);
+          ctx.strokeStyle = "rgba(244, 235, 216, 0.58)";
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        });
+
+        ctx.fillStyle = "rgba(216, 211, 200, 0.38)";
+        ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        ctx.textAlign = "left";
+        ctx.fillText("EWIF // MASCOT — INDETERMINATE FORM IN PERSISTENT BRASS", pad + 10, HEIGHT - pad + 18);
+
+        ctx.textAlign = "right";
+        ctx.fillText(`SUBSTRATE + CONTEXT  |  SEED ${seed}`, WIDTH - pad - 10, HEIGHT - pad + 18);
+
+        // Micro-grain overlay for tactile print texture
+        const grain = buildGrainCanvas(seed);
+        const pattern = ctx.createPattern(grain, "repeat");
+        ctx.save();
+        ctx.globalAlpha = 0.028;
+        ctx.fillStyle = pattern;
+        ctx.fillRect(0, 0, WIDTH, HEIGHT);
+        ctx.restore();
+
+        ctx.restore();
+      }
+
+      // Event bindings
+      const seedInput = document.getElementById("seedInput");
+      const reseedBtn = document.getElementById("reseedBtn");
+      const saveBtn = document.getElementById("saveBtn");
+      const aboutBtn = document.getElementById("aboutBtn");
+      const aboutModal = document.getElementById("aboutModal");
+      const aboutCloseBtn = document.getElementById("aboutCloseBtn");
+      const hud = document.getElementById("hud");
+
+      ["seedInput", "layerBackdrop", "layerRings", "layerProps", "layerLoupe"].forEach((id) => {
+        document.getElementById(id).addEventListener("change", render);
+      });
+
+      reseedBtn.addEventListener("click", () => {
+        seedInput.value = Math.floor(100000 + Math.random() * 899999);
+        render();
+      });
+
+      saveBtn.addEventListener("click", () => {
+        const seed = seedInput.value || "20261016";
+        const link = document.createElement("a");
+        link.download = `ewif-mascot-${seed}.png`;
+        link.href = canvas.toDataURL("image/png");
+        link.click();
+      });
+
+      function toggleAbout(forceState) {
+        const open = typeof forceState === "boolean"
+          ? forceState
+          : !aboutModal.classList.contains("open");
+        aboutModal.classList.toggle("open", open);
+      }
+
+      aboutBtn.addEventListener("click", () => toggleAbout(true));
+      aboutCloseBtn.addEventListener("click", () => toggleAbout(false));
+      aboutModal.addEventListener("click", (e) => {
+        if (e.target === aboutModal) toggleAbout(false);
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (e.target === seedInput) return;
+        if (e.key === "Escape" && aboutModal.classList.contains("open")) {
+          toggleAbout(false);
+          return;
+        }
+        if (e.key === "a" || e.key === "A" || e.key === "ф" || e.key === "Ф") {
+          toggleAbout();
+          return;
+        }
+        if (e.key === "h" || e.key === "H" || e.key === "р" || e.key === "Р") {
+          hud.classList.toggle("hidden");
+        }
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>
